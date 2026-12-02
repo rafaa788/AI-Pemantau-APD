@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Pemantau APD — Kamera Keselamatan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f0f7ff;
+      color: #0f2942;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#f0f7ff] text-[#0f2942] antialiased">
+  <div class="max-w-6xl mx-auto px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+
+    <!-- Header Sederhana Bernuansa Biru Lembut -->
+    <header class="bg-white/90 border border-sky-200/80 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-sky-100 border border-sky-200 text-sky-700 flex items-center justify-center shrink-0">
+          <!-- Custom Simple Inline SVG: Shield Check -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">
+            AI Pemantau APD Kamera
+          </h1>
+          <p class="text-xs sm:text-sm text-sky-800/75">
+            Pemantauan kepatuhan Helm, Rompi, dan Sarung Tangan secara langsung
+          </p>
+        </div>
+      </div>
+
+      <!-- Tombol Kontrol Utama -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          id="btnStartCamera"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm flex items-center gap-2 cursor-pointer"
+        >
+          <!-- Custom Simple Inline SVG: Camera -->
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 8h3l2-2h6l2 2h3a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z" />
+            <circle cx="12" cy="14" r="3" />
+          </svg>
+          <span id="btnStartCameraText">Aktifkan Kamera</span>
+        </button>
+
+        <button
+          id="btnToggleDemo"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-sky-100 hover:bg-sky-200/80 text-sky-800 border border-sky-300/70 text-xs sm:text-sm font-semibold transition flex items-center gap-2 cursor-pointer"
+        >
+          <!-- Custom Simple Inline SVG: Play / Sliders -->
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4" />
+          </svg>
+          <span id="btnToggleDemoText">Mode Simulasi</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Pesan Peringatan / Info Ramah (Tanpa alert) -->
+    <div id="infoBanner" class="hidden rounded-2xl bg-sky-100/80 border border-sky-300 text-sky-900 px-4 py-3 text-xs sm:text-sm flex items-start gap-3">
+      <!-- Custom Simple Inline SVG: Info Circle -->
+      <svg class="w-5 h-5 text-sky-700 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="16" x2="12" y2="12" />
+        <line x1="12" y1="8" x2="12.01" y2="8" />
+      </svg>
+      <div id="infoBannerText" class="leading-relaxed"></div>
+    </div>
+
+    <!-- Layout Utama: Kamera/Kanvas di Kiri, Status APD & Log di Kanan -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Kolom Kiri: Feed Kamera & Kanvas Overlay -->
+      <section class="lg:col-span-7 bg-white border border-sky-200/80 rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            <span id="sourceLabel" class="text-xs sm:text-sm font-semibold text-slate-700">
+              Kamera Nonaktif
+            </span>
+          </div>
+          <button
+            id="btnRecordCheck"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold transition cursor-pointer"
+          >
+            Catat Pemeriksaan
+          </button>
+        </div>
+
+        <!-- Area Video & Overlay Canvas -->
+        <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-900 border border-sky-200">
+          <video id="webcamVideo" class="hidden" playsinline muted></video>
+          <canvas id="overlayCanvas" class="w-full h-full object-cover block"></canvas>
+
+          <!-- Placeholder Saat Kamera & Simulasi Belum Aktif -->
+          <div id="idlePlaceholder" class="absolute inset-0 bg-gradient-to-b from-sky-50 to-sky-100/90 flex flex-col items-center justify-center p-6 text-center">
+            <div class="w-14 h-14 rounded-2xl bg-white border border-sky-200 text-sky-600 flex items-center justify-center mb-3 shadow-sm">
+              <!-- Custom Simple Inline SVG: Eye / Scan -->
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-slate-800">Siap Memantau Kepatuhan APD</p>
+            <p class="text-xs text-slate-600 max-w-sm mt-1">
+              Klik <strong>Aktifkan Kamera</strong> untuk menggunakan webcam laptop, atau klik <strong>Mode Simulasi</strong> untuk mencoba langsung tanpa kamera.
+            </p>
+          </div>
+        </div>
+
+        <!-- Kontrol Uji Manual / Simulasi Cepat -->
+        <div class="bg-sky-50/80 border border-sky-200/70 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-sky-900">Uji Status APD (Simulasi &amp; Penyesuaian)</span>
+            <span class="text-[11px] text-sky-700">Klik item untuk ubah status uji</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <button id="simBtnHelmet" type="button" class="py-2 px-2.5 rounded-lg bg-white border border-sky-200 text-slate-700 font-medium hover:bg-sky-100/60 transition cursor-pointer">
+              Helm: Terdeteksi
+            </button>
+            <button id="simBtnVest" type="button" class="py-2 px-2.5 rounded-lg bg-white border border-sky-200 text-slate-700 font-medium hover:bg-sky-100/60 transition cursor-pointer">
+              Rompi: Terdeteksi
+            </button>
+            <button id="simBtnGloves" type="button" class="py-2 px-2.5 rounded-lg bg-white border border-sky-200 text-slate-700 font-medium hover:bg-sky-100/60 transition cursor-pointer">
+              Sarung Tangan: Ada
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Kolom Kanan: Status Kepatuhan & Log Pemeriksaan -->
+      <section class="lg:col-span-5 space-y-5">
+
+        <!-- Kartu Status Kepatuhan Keseluruhan -->
+        <div id="overallCard" class="bg-white border border-sky-200/80 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-medium text-sky-700 uppercase tracking-wider">Status Kepatuhan</p>
+              <h2 id="overallStatusText" class="text-xl font-bold text-slate-800 mt-0.5">Menunggu Data</h2>
+              <p id="overallSubText" class="text-xs text-slate-600 mt-1">Aktifkan kamera atau mode simulasi untuk mulai.</p>
+            </div>
+            <div id="overallBadge" class="px-3.5 py-2 rounded-xl bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold shrink-0">
+              SIAGA
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Indikator Item APD Utama -->
+        <div class="bg-white border border-sky-200/80 rounded-2xl p-4 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold text-slate-800">Indikator Item APD</h3>
+
+          <!-- 1. Helm Keselamatan -->
+          <div id="cardHelmet" class="flex items-center justify-between p-3 rounded-xl bg-sky-50/70 border border-sky-200/70 transition">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                <!-- Custom Simple Inline SVG: Hard Hat / Helmet -->
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 15a8 8 0 0 1 16 0" />
+                  <path d="M2 15h20" />
+                  <path d="M12 7v4" />
+                </svg>
+              </div>
+              <div>
+                <p class="text-sm font-semibold text-slate-800">Helm Keselamatan</p>
+                <p id="descHelmet" class="text-xs text-slate-600">Area kepala atas</p>
+              </div>
+            </div>
+            <span id="badgeHelmet" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">
+              Belum Diperiksa
+            </span>
+          </div>
+
+          <!-- 2. Rompi Keselamatan -->
+          <div id="cardVest" class="flex items-center justify-between p-3 rounded-xl bg-sky-50/70 border border-sky-200/70 transition">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                <!-- Custom Simple Inline SVG: Vest / Shirt -->
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8 4h8l3 5-2 2v9H7v-9l-2-2 3-5z" />
+                  <path d="M12 4v16" />
+                </svg>
+              </div>
+              <div>
+                <p class="text-sm font-semibold text-slate-800">Rompi Keselamatan</p>
+                <p id="descVest" class="text-xs text-slate-600">Area dada &amp; torso</p>
+              </div>
+            </div>
+            <span id="badgeVest" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">
+              Belum Diperiksa
+            </span>
+          </div>
+
+          <!-- 3. Sarung Tangan Pelindung -->
+          <div id="cardGloves" class="flex items-center justify-between p-3 rounded-xl bg-sky-50/70 border border-sky-200/70 transition">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                <!-- Custom Simple Inline SVG: Glove / Hand -->
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 11V6a1.5 1.5 0 0 1 3 0v5" />
+                  <path d="M10 10V5a1.5 1.5 0 0 1 3 0v5" />
+                  <path d="M13 10V6a1.5 1.5 0 0 1 3 0v6" />
+                  <path d="M16 12V8a1.5 1.5 0 0 1 3 0v7a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5v-3a1.5 1.5 0 0 1 3 0v2" />
+                </svg>
+              </div>
+              <div>
+                <p class="text-sm font-semibold text-slate-800">Sarung Tangan</p>
+                <p id="descGloves" class="text-xs text-slate-600">Area pelindung tangan</p>
+              </div>
+            </div>
+            <span id="badgeGloves" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">
+              Belum Diperiksa
+            </span>
+          </div>
+        </div>
+
+        <!-- Log Pemeriksaan Terbaru -->
+        <div class="bg-white border border-sky-200/80 rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">Log Pemeriksaan Terbaru</h3>
+            <button id="btnClearLog" type="button" class="text-xs text-sky-700 hover:underline font-medium cursor-pointer">
+              Bersihkan
+            </button>
+          </div>
+          <ul id="checkLogList" class="space-y-2 max-h-52 overflow-y-auto text-xs">
+            <li class="text-slate-500 italic py-2">Belum ada catatan pemeriksaan.</li>
+          </ul>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /**
+     * AI Pemantau APD Kamera
+     * Mendukung feed kamera webcam laptop (mirror), fallback Mode Simulasi tanpa kamera,
+     * analisis warna/kecahayaan area frame di canvas overlay, pembaruan status APD, dan log.
+     */
+    const state = {
+      mode: 'idle', // 'idle' | 'camera' | 'demo'
+      stream: null,
+      animFrameId: null,
+      lastLogTime: 0,
+      lastCompliant: null,
+      ppe: {
+        helmet: null, // true | false | null
+        vest: null,
+        gloves: null,
+      },
+      demoCycleTimer: null,
+      demoStep: 0,
+      logs: [],
+    };
+
+    const videoEl = document.getElementById('webcamVideo');
+    const canvasEl = document.getElementById('overlayCanvas');
+    const ctx = canvasEl.getContext('2d');
+
+    // Menampilkan banner informasi/peringatan ramah di halaman
+    function showBanner(message, tone = 'info') {
+      const banner = document.getElementById('infoBanner');
+      const textEl = document.getElementById('infoBannerText');
+      banner.classList.remove('hidden', 'bg-sky-100/80', 'border-sky-300', 'text-sky-900', 'bg-amber-100/80', 'border-amber-300', 'text-amber-950');
+
+      if (tone === 'warn') {
+        banner.classList.add('bg-amber-100/80', 'border-amber-300', 'text-amber-950');
+      } else {
+        banner.classList.add('bg-sky-100/80', 'border-sky-300', 'text-sky-900');
+      }
+      textEl.textContent = message;
+    }
+
+    function hideBanner() {
+      document.getElementById('infoBanner').classList.add('hidden');
+    }
+
+    // Format waktu lokal HH:MM:SS
+    function formatTimeNow() {
+      const now = new Date();
+      return now.toTimeString().slice(0, 8);
+    }
+
+    // Menambahkan catatan ke log pemeriksaan terbaru
+    function addCheckLog(reason = 'Pemantauan') {
+      if (state.ppe.helmet === null || state.ppe.vest === null || state.ppe.gloves === null) return;
+
+      const isCompliant = state.ppe.helmet && state.ppe.vest && state.ppe.gloves;
+      const missing = [];
+      if (!state.ppe.helmet) missing.push('Helm');
+      if (!state.ppe.vest) missing.push('Rompi');
+      if (!state.ppe.gloves) missing.push('Sarung Tangan');
+
+      const summary = isCompliant
+        ? 'Patuh — Semua APD lengkap'
+        : `Perlu Perhatian — Kurang: ${missing.join(', ')}`;
+
+      state.logs.unshift({
+        time: formatTimeNow(),
+        source: state.mode === 'camera' ? 'Kamera' : 'Simulasi',
+        summary,
+        compliant: isCompliant,
+        reason,
+      });
+
+      if (state.logs.length > 15) {
+        state.logs.pop();
+      }
+      renderCheckLog();
+    }
+
+    function renderCheckLog() {
+      const listEl = document.getElementById('checkLogList');
+      if (state.logs.length === 0) {
+        listEl.innerHTML = '<li class="text-slate-500 italic py-2">Belum ada catatan pemeriksaan.</li>';
+        return;
+      }
+
+      listEl.innerHTML = state.logs
+        .map((item) => {
+          const badgeCls = item.compliant
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+            : 'bg-amber-100 text-amber-900 border-amber-200';
+          const statusLabel = item.compliant ? 'Patuh' : 'Perlu Perhatian';
+          return `
+            <li class="p-2.5 rounded-xl bg-sky-50/70 border border-sky-200/60 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-semibold text-slate-800 truncate">${item.summary}</p>
+                <p class="text-[11px] text-slate-500">${item.time} • ${item.source}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full border text-[11px] font-semibold shrink-0 ${badgeCls}">
+                ${statusLabel}
+              </span>
+            </li>
+          `;
+        })
+        .join('');
+    }
+
+    // Memperbarui tampilan kartu status APD dan kepatuhan keseluruhan
+    function updatePPEUI() {
+      const items = [
+        { key: 'helmet', badgeId: 'badgeHelmet', cardId: 'cardHelmet', descId: 'descHelmet', okText: 'Terdeteksi', missText: 'Tidak Terdeteksi', okDesc: 'Pelindung kepala terpantau', missDesc: 'Helm belum terlihat di area atas' },
+        { key: 'vest', badgeId: 'badgeVest', cardId: 'cardVest', descId: 'descVest', okText: 'Terdeteksi', missText: 'Tidak Terdeteksi', okDesc: 'Rompi keselamatan terpantau', missDesc: 'Rompi belum terlihat di area dada' },
+        { key: 'gloves', badgeId: 'badgeGloves', cardId: 'cardGloves', descId: 'descGloves', okText: 'Terdeteksi', missText: 'Tidak Terdeteksi', okDesc: 'Pelindung tangan terpantau', missDesc: 'Sarung tangan belum terlihat' },
+      ];
+
+      items.forEach((it) => {
+        const val = state.ppe[it.key];
+        const badge = document.getElementById(it.badgeId);
+        const card = document.getElementById(it.cardId);
+        const desc = document.getElementById(it.descId);
+
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold';
+        card.className = 'flex items-center justify-between p-3 rounded-xl border transition';
+
+        if (val === true) {
+          badge.textContent = it.okText;
+          badge.classList.add('bg-emerald-100', 'text-emerald-800');
+          card.classList.add('bg-sky-50/70', 'border-sky-200/70');
+          desc.textContent = it.okDesc;
+        } else if (val === false) {
+          badge.textContent = it.missText;
+          badge.classList.add('bg-amber-100', 'text-amber-900');
+          card.classList.add('bg-amber-50/70', 'border-amber-300/80');
+          desc.textContent = it.missDesc;
+        } else {
+          badge.textContent = 'Belum Diperiksa';
+          badge.classList.add('bg-slate-200', 'text-slate-700');
+          card.classList.add('bg-sky-50/70', 'border-sky-200/70');
+        }
+      });
+
+      // Sinkronkan label tombol uji cepat
+      document.getElementById('simBtnHelmet').textContent = `Helm: ${state.ppe.helmet ? 'Ada' : 'Kosong'}`;
+      document.getElementById('simBtnVest').textContent = `Rompi: ${state.ppe.vest ? 'Ada' : 'Kosong'}`;
+      document.getElementById('simBtnGloves').textContent = `Sarung Tangan: ${state.ppe.gloves ? 'Ada' : 'Kosong'}`;
+
+      const overallText = document.getElementById('overallStatusText');
+      const overallSub = document.getElementById('overallSubText');
+      const overallBadge = document.getElementById('overallBadge');
+
+      if (state.ppe.helmet === null) {
+        overallText.textContent = 'Menunggu Data';
+        overallSub.textContent = 'Aktifkan kamera atau mode simulasi untuk mulai.';
+        overallBadge.textContent = 'SIAGA';
+        overallBadge.className = 'px-3.5 py-2 rounded-xl bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold shrink-0';
+        return;
+      }
+
+      const isCompliant = Boolean(state.ppe.helmet && state.ppe.vest && state.ppe.gloves);
+      if (isCompliant) {
+        overallText.textContent = 'Patuh';
+        overallSub.textContent = 'Helm, rompi keselamatan, dan sarung tangan lengkap terdeteksi.';
+        overallBadge.textContent = 'AMAN / PATUH';
+        overallBadge.className = 'px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold shrink-0';
+      } else {
+        overallText.textContent = 'Perlu Perhatian';
+        overallSub.textContent = 'Satu atau lebih perlengkapan APD belum terdeteksi dengan jelas.';
+        overallBadge.textContent = 'PERHATIAN';
+        overallBadge.className = 'px-3.5 py-2 rounded-xl bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold shrink-0';
+      }
+
+      // Catat otomatis ke log jika status kepatuhan berubah
+      const now = Date.now();
+      if (state.lastCompliant !== isCompliant && now - state.lastLogTime > 1200) {
+        state.lastCompliant = isCompliant;
+        state.lastLogTime = now;
+        addCheckLog('Perubahan status');
+      }
+    }
+
+    // Menganalisis zona frame (atas = helm, tengah = rompi, bawah = tangan) untuk feed kamera
+    function analyzeCameraFrameZones(width, height) {
+      try {
+        const zones = {
+          helmet: { x: Math.floor(width * 0.35), y: Math.floor(height * 0.12), w: Math.floor(width * 0.30), h: Math.floor(height * 0.22) },
+          vest:   { x: Math.floor(width * 0.30), y: Math.floor(height * 0.38), w: Math.floor(width * 0.40), h: Math.floor(height * 0.30) },
+          gloves: { x: Math.floor(width * 0.22), y: Math.floor(height * 0.68), w: Math.floor(width * 0.56), h: Math.floor(height * 0.24) },
+        };
+
+        const hasHighContrastOrColor = (z) => {
+          const safeW = Math.max(8, z.w);
+          const safeH = Math.max(8, z.h);
+          const imgData = ctx.getImageData(z.x, z.y, safeW, safeH).data;
+          let activePixels = 0;
+          let totalSamples = 0;
+
+          for (let i = 0; i < imgData.length; i += 16) {
+            const r = imgData[i];
+            const g = imgData[i + 1];
+            const b = imgData[i + 2];
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            // Deteksi area terang/berwarna (seperti helm, rompi reflektif, sarung tangan)
+            const colorful = Math.max(r, g, b) - Math.min(r, g, b) > 22 || lum > 95;
+            if (colorful) activePixels++;
+            totalSamples++;
+          }
+          return totalSamples > 0 && activePixels / totalSamples > 0.22;
+        };
+
+        state.ppe.helmet = hasHighContrastOrColor(zones.helmet);
+        state.ppe.vest = hasHighContrastOrColor(zones.vest);
+        state.ppe.gloves = hasHighContrastOrColor(zones.gloves);
+        return zones;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    // Menggambar kotak zona deteksi & label pada kanvas
+    function drawDetectionBoxes(width, height, zones) {
+      const boxDefs = [
+        { key: 'helmet', label: 'Helm', rect: zones.helmet },
+        { key: 'vest', label: 'Rompi', rect: zones.vest },
+        { key: 'gloves', label: 'Sarung Tangan', rect: zones.gloves },
+      ];
+
+      boxDefs.forEach((b) => {
+        const ok = Boolean(state.ppe[b.key]);
+        const strokeCol = ok ? '#0284c7' : '#d97706';
+        const fillCol = ok ? 'rgba(2, 132, 199, 0.12)' : 'rgba(217, 119, 6, 0.14)';
+
+        ctx.save();
+        ctx.fillStyle = fillCol;
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(b.rect.x, b.rect.y, b.rect.w, b.rect.h, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        const tagText = `${b.label}: ${ok ? 'OK' : 'Cek'}`;
+        ctx.font = '600 12px Inter, sans-serif';
+        const textWidth = ctx.measureText(tagText).width;
+        const tagW = textWidth + 14;
+        const tagH = 22;
+        const tagX = b.rect.x;
+        const tagY = Math.max(6, b.rect.y - tagH - 4);
+
+        ctx.fillStyle = strokeCol;
+        ctx.beginPath();
+        ctx.roundRect(tagX, tagY, tagW, tagH, 6);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(tagText, tagX + 7, tagY + 15);
+        ctx.restore();
+      });
+    }
+
+    // Loop render utama untuk Kamera atau Simulasi
+    function renderLoop() {
+      const w = canvasEl.width;
+      const h = canvasEl.height;
+
+      if (state.mode === 'camera' && videoEl.readyState >= 2) {
+        ctx.save();
+        // Tampilan cermin (mirrored) agar alami di kamera laptop
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(videoEl, 0, 0, w, h);
+        ctx.restore();
+
+        const zones = analyzeCameraFrameZones(w, h);
+        if (zones) {
+          drawDetectionBoxes(w, h, zones);
+        }
+        updatePPEUI();
+      } else if (state.mode === 'demo') {
+        // Latar simulasi bersih bernuansa biru lembut
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#e0f2fe');
+        grad.addColorStop(1, '#f0f9ff');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Siluet pekerja sederhana pada kanvas simulasi
+        const cx = w * 0.5;
+        ctx.save();
+        ctx.fillStyle = '#bae6fd';
+        ctx.beginPath();
+        ctx.arc(cx, h * 0.24, h * 0.09, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.roundRect(cx - w * 0.14, h * 0.36, w * 0.28, h * 0.32, 16);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(cx - w * 0.22, h * 0.78, h * 0.055, 0, Math.PI * 2);
+        ctx.arc(cx + w * 0.22, h * 0.78, h * 0.055, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const zones = {
+          helmet: { x: Math.floor(w * 0.36), y: Math.floor(h * 0.11), w: Math.floor(w * 0.28), h: Math.floor(h * 0.22) },
+          vest:   { x: Math.floor(w * 0.32), y: Math.floor(h * 0.36), w: Math.floor(w * 0.36), h: Math.floor(h * 0.30) },
+          gloves: { x: Math.floor(w * 0.22), y: Math.floor(h * 0.68), w: Math.floor(w * 0.56), h: Math.floor(h * 0.22) },
+        };
+        drawDetectionBoxes(w, h, zones);
+      }
+
+      state.animFrameId = requestAnimationFrame(renderLoop);
+    }
+
+    function stopCurrentMode() {
+      if (state.animFrameId) {
+        cancelAnimationFrame(state.animFrameId);
+        state.animFrameId = null;
+      }
+      if (state.demoCycleTimer) {
+        clearInterval(state.demoCycleTimer);
+        state.demoCycleTimer = null;
+      }
+      if (state.stream) {
+        state.stream.getTracks().forEach((track) => track.stop());
+        state.stream = null;
+      }
+    }
+
+    // Mengaktifkan kamera webcam laptop dengan penanganan error ramah
+    async function startCamera() {
+      stopCurrentMode();
+      canvasEl.width = 640;
+      canvasEl.height = 480;
+
+      const dot = document.getElementById('statusDot');
+      const label = document.getElementById('sourceLabel');
+      const placeholder = document.getElementById('idlePlaceholder');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showBanner('Browser ini tidak mendukung akses kamera. Gunakan Mode Simulasi untuk mencoba fitur pemantauan APD.', 'warn');
+        startDemoMode(false);
+        return;
+      }
+
+      try {
+        label.textContent = 'Meminta izin kamera...';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400';
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' },
+          audio: false,
+        });
+
+        state.stream = stream;
+        videoEl.srcObject = stream;
+        await videoEl.play();
+
+        state.mode = 'camera';
+        state.lastCompliant = null;
+        placeholder.classList.add('hidden');
+        hideBanner();
+
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+        label.textContent = 'Kamera Aktif (Cermin)';
+        document.getElementById('btnStartCameraText').textContent = 'Kamera Aktif';
+        document.getElementById('btnToggleDemoText').textContent = 'Mode Simulasi';
+
+        renderLoop();
+      } catch (err) {
+        let pesan = 'Kamera tidak dapat dibuka. Mode simulasi diaktifkan agar Anda tetap dapat menguji aplikasi.';
+        if (err && err.name === 'NotAllowedError') {
+          pesan = 'Izin kamera ditolak di browser. Anda dapat mengizinkannya di pengaturan situs atau memakai Mode Simulasi.';
+        } else if (err && err.name === 'NotFoundError') {
+          pesan = 'Kamera laptop tidak ditemukan. Mode simulasi diaktifkan sebagai pengganti.';
+        } else if (err && err.name === 'NotReadableError') {
+          pesan = 'Kamera sedang dipakai aplikasi lain (misalnya rapat video). Mode simulasi diaktifkan agar tetap bisa dicoba.';
+        }
+
+        showBanner(pesan, 'warn');
+        startDemoMode(false);
+      }
+    }
+
+    // Menjalankan Mode Simulasi tanpa kamera
+    function startDemoMode(clearWarnBanner = true) {
+      stopCurrentMode();
+      if (clearWarnBanner) hideBanner();
+
+      canvasEl.width = 640;
+      canvasEl.height = 480;
+      state.mode = 'demo';
+      state.lastCompliant = null;
+
+      document.getElementById('idlePlaceholder').classList.add('hidden');
+      document.getElementById('statusDot').className = 'w-2.5 h-2.5 rounded-full bg-sky-500';
+      document.getElementById('sourceLabel').textContent = 'Mode Simulasi Aktif';
+      document.getElementById('btnStartCameraText').textContent = 'Aktifkan Kamera';
+      document.getElementById('btnToggleDemoText').textContent = 'Simulasi Jalan';
+
+      const presets = [
+        { helmet: true, vest: true, gloves: true },
+        { helmet: true, vest: false, gloves: true },
+        { helmet: false, vest: true, gloves: false },
+      ];
+
+      const applyPreset = () => {
+        const p = presets[state.demoStep % presets.length];
+        state.demoStep++;
+        state.ppe.helmet = p.helmet;
+        state.ppe.vest = p.vest;
+        state.ppe.gloves = p.gloves;
+        updatePPEUI();
+      };
+
+      applyPreset();
+      state.demoCycleTimer = setInterval(applyPreset, 4500);
+      renderLoop();
+    }
+
+    // Event listener tombol kontrol
+    document.getElementById('btnStartCamera').addEventListener('click', startCamera);
+    document.getElementById('btnToggleDemo').addEventListener('click', () => startDemoMode(true));
+
+    document.getElementById('btnRecordCheck').addEventListener('click', () => {
+      if (state.mode === 'idle') {
+        startDemoMode(true);
+      }
+      addCheckLog('Dicatat manual');
+    });
+
+    document.getElementById('btnClearLog').addEventListener('click', () => {
+      state.logs = [];
+      renderCheckLog();
+    });
+
+    // Tombol toggle manual per item APD untuk pengujian langsung
+    ['helmet', 'vest', 'gloves'].forEach((itemKey) => {
+      const btnId = itemKey === 'helmet' ? 'simBtnHelmet' : itemKey === 'vest' ? 'simBtnVest' : 'simBtnGloves';
+      document.getElementById(btnId).addEventListener('click', () => {
+        if (state.mode === 'idle') {
+          state.mode = 'demo';
+          canvasEl.width = 640;
+          canvasEl.height = 480;
+          document.getElementById('idlePlaceholder').classList.add('hidden');
+          document.getElementById('statusDot').className = 'w-2.5 h-2.5 rounded-full bg-sky-500';
+          document.getElementById('sourceLabel').textContent = 'Mode Simulasi Manual';
+          state.ppe = { helmet: true, vest: true, gloves: true };
+          renderLoop();
+        }
+        state.ppe[itemKey] = !state.ppe[itemKey];
+        updatePPEUI();
+      });
+    });
+
+    window.addEventListener('beforeunload', stopCurrentMode);
+    updatePPEUI();
+  </script>
+</body>
+</html>
