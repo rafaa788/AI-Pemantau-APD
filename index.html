@@ -3,11 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Pemantau APD — Kamera Keselamatan</title>
+  <title>AI Pemantau APD Seluruh Badan</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- MediaPipe Pose, Drawing Utils & Camera Utils -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.js" crossorigin="anonymous"></script>
+
   <script>
     tailwind.config = {
       theme: {
@@ -30,22 +36,23 @@
 <body class="min-h-screen bg-[#f0f7ff] text-[#0f2942] antialiased">
   <div class="max-w-6xl mx-auto px-4 py-6 sm:px-6 lg:px-8 space-y-6">
 
-    <!-- Header Sederhana Bernuansa Biru Lembut -->
+    <!-- Header Sederhana Bernuansa Biru Soft -->
     <header class="bg-white/90 border border-sky-200/80 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div class="flex items-center gap-3.5">
         <div class="w-11 h-11 rounded-xl bg-sky-100 border border-sky-200 text-sky-700 flex items-center justify-center shrink-0">
-          <!-- Custom Simple Inline SVG: Shield Check -->
+          <!-- Custom Simple Inline SVG: Full Body Shield -->
           <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" />
-            <path d="M9 12l2 2 4-4" />
+            <circle cx="12" cy="5" r="2" />
+            <path d="M9 9h6l1 5-2 2v5h-4v-5l-2-2 1-5z" />
+            <path d="M18 4l3 1.5v3c0 2.2-1.3 3.9-3 4.5-1.7-.6-3-2.3-3-4.5v-3L18 4z" />
           </svg>
         </div>
         <div>
           <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">
-            AI Pemantau APD Kamera
+            AI Pemantau APD Seluruh Badan
           </h1>
           <p class="text-xs sm:text-sm text-sky-800/75">
-            Pemantauan kepatuhan Helm, Rompi, dan Sarung Tangan secara langsung
+            Deteksi pose seluruh badan untuk memeriksa Helm, Rompi, Sarung Tangan, dan Sepatu Keselamatan
           </p>
         </div>
       </div>
@@ -70,11 +77,11 @@
           type="button"
           class="px-4 py-2 rounded-xl bg-sky-100 hover:bg-sky-200/80 text-sky-800 border border-sky-300/70 text-xs sm:text-sm font-semibold transition flex items-center gap-2 cursor-pointer"
         >
-          <!-- Custom Simple Inline SVG: Play / Sliders -->
+          <!-- Custom Simple Inline SVG: Full Body Play -->
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="6 4 20 12 6 20 6 4" />
           </svg>
-          <span id="btnToggleDemoText">Mode Simulasi</span>
+          <span id="btnToggleDemoText">Simulasi Seluruh Badan</span>
         </button>
       </div>
     </header>
@@ -90,28 +97,33 @@
       <div id="infoBannerText" class="leading-relaxed"></div>
     </div>
 
-    <!-- Layout Utama: Kamera/Kanvas di Kiri, Status APD & Log di Kanan -->
+    <!-- Layout Utama: Kamera/Kanvas Seluruh Badan di Kiri, Status APD & Log di Kanan -->
     <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-      <!-- Kolom Kiri: Feed Kamera & Kanvas Overlay -->
+      <!-- Kolom Kiri: Feed Kamera & Kerangka Seluruh Badan -->
       <section class="lg:col-span-7 bg-white border border-sky-200/80 rounded-2xl p-4 shadow-sm space-y-3">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
             <span id="sourceLabel" class="text-xs sm:text-sm font-semibold text-slate-700">
               Kamera Nonaktif
             </span>
           </div>
-          <button
-            id="btnRecordCheck"
-            type="button"
-            class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold transition cursor-pointer"
-          >
-            Catat Pemeriksaan
-          </button>
+          <div class="flex items-center gap-2">
+            <span id="framingSummaryBadge" class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[11px] font-semibold text-sky-800">
+              Bingkai Badan: Menunggu
+            </span>
+            <button
+              id="btnRecordCheck"
+              type="button"
+              class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-semibold transition cursor-pointer"
+            >
+              Catat Pemeriksaan
+            </button>
+          </div>
         </div>
 
-        <!-- Area Video & Overlay Canvas -->
+        <!-- Area Video & Overlay Canvas Seluruh Badan -->
         <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-900 border border-sky-200">
           <video id="webcamVideo" class="hidden" playsinline muted></video>
           <canvas id="overlayCanvas" class="w-full h-full object-cover block"></canvas>
@@ -119,34 +131,55 @@
           <!-- Placeholder Saat Kamera & Simulasi Belum Aktif -->
           <div id="idlePlaceholder" class="absolute inset-0 bg-gradient-to-b from-sky-50 to-sky-100/90 flex flex-col items-center justify-center p-6 text-center">
             <div class="w-14 h-14 rounded-2xl bg-white border border-sky-200 text-sky-600 flex items-center justify-center mb-3 shadow-sm">
-              <!-- Custom Simple Inline SVG: Eye / Scan -->
+              <!-- Custom Simple Inline SVG: Full Body Frame -->
               <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
-                <circle cx="12" cy="12" r="3" />
+                <circle cx="12" cy="5" r="2" />
+                <path d="M8 9h8" />
+                <path d="M12 9v6" />
+                <path d="M9 20l3-5 3 5" />
               </svg>
             </div>
-            <p class="text-sm font-semibold text-slate-800">Siap Memantau Kepatuhan APD</p>
-            <p class="text-xs text-slate-600 max-w-sm mt-1">
-              Klik <strong>Aktifkan Kamera</strong> untuk menggunakan webcam laptop, atau klik <strong>Mode Simulasi</strong> untuk mencoba langsung tanpa kamera.
+            <p class="text-sm font-semibold text-slate-800">Siap Memantau APD Seluruh Badan</p>
+            <p class="text-xs text-slate-600 max-w-md mt-1">
+              Mundurlah sedikit dari kamera laptop agar kepala, badan, tangan, dan kaki terlihat penuh. Jika kamera sibuk atau diblokir, gunakan <strong>Simulasi Seluruh Badan</strong>.
             </p>
           </div>
         </div>
 
-        <!-- Kontrol Uji Manual / Simulasi Cepat -->
+        <!-- Indikator Visibilitas Bagian Tubuh (Kepala, Badan, Kaki) -->
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <div id="visHeadBox" class="p-2.5 rounded-xl bg-sky-50/70 border border-sky-200/70 flex items-center justify-between gap-2">
+            <span class="font-semibold text-slate-700">Kepala</span>
+            <span id="visHeadBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700">Menunggu</span>
+          </div>
+          <div id="visTorsoBox" class="p-2.5 rounded-xl bg-sky-50/70 border border-sky-200/70 flex items-center justify-between gap-2">
+            <span class="font-semibold text-slate-700">Badan &amp; Tangan</span>
+            <span id="visTorsoBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700">Menunggu</span>
+          </div>
+          <div id="visLegsBox" class="p-2.5 rounded-xl bg-sky-50/70 border border-sky-200/70 flex items-center justify-between gap-2">
+            <span class="font-semibold text-slate-700">Kaki &amp; Sepatu</span>
+            <span id="visLegsBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700">Menunggu</span>
+          </div>
+        </div>
+
+        <!-- Kontrol Uji Manual / Simulasi Cepat 4 Item APD -->
         <div class="bg-sky-50/80 border border-sky-200/70 rounded-xl p-3 space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-sky-900">Uji Status APD (Simulasi &amp; Penyesuaian)</span>
-            <span class="text-[11px] text-sky-700">Klik item untuk ubah status uji</span>
+            <span class="text-xs font-semibold text-sky-900">Uji Status APD Seluruh Badan</span>
+            <span class="text-[11px] text-sky-700">Klik item untuk ubah status</span>
           </div>
-          <div class="grid grid-cols-3 gap-2 text-xs">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
             <button id="simBtnHelmet" type="button" class="py-2 px-2.5 rounded-lg bg-white border border-sky-200 text-slate-700 font-medium hover:bg-sky-100/60 transition cursor-pointer">
-              Helm: Terdeteksi
+              Helm: Ada
             </button>
             <button id="simBtnVest" type="button" class="py-2 px-2.5 rounded-lg bg-white border border-sky-200 text-slate-700 font-medium hover:bg-sky-100/60 transition cursor-pointer">
-              Rompi: Terdeteksi
+              Rompi: Ada
             </button>
             <button id="simBtnGloves" type="button" class="py-2 px-2.5 rounded-lg bg-white border border-sky-200 text-slate-700 font-medium hover:bg-sky-100/60 transition cursor-pointer">
               Sarung Tangan: Ada
+            </button>
+            <button id="simBtnShoes" type="button" class="py-2 px-2.5 rounded-lg bg-white border border-sky-200 text-slate-700 font-medium hover:bg-sky-100/60 transition cursor-pointer">
+              Sepatu: Ada
             </button>
           </div>
         </div>
@@ -161,7 +194,7 @@
             <div>
               <p class="text-xs font-medium text-sky-700 uppercase tracking-wider">Status Kepatuhan</p>
               <h2 id="overallStatusText" class="text-xl font-bold text-slate-800 mt-0.5">Menunggu Data</h2>
-              <p id="overallSubText" class="text-xs text-slate-600 mt-1">Aktifkan kamera atau mode simulasi untuk mulai.</p>
+              <p id="overallSubText" class="text-xs text-slate-600 mt-1">Aktifkan kamera atau simulasi seluruh badan untuk mulai.</p>
             </div>
             <div id="overallBadge" class="px-3.5 py-2 rounded-xl bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold shrink-0">
               SIAGA
@@ -169,9 +202,9 @@
           </div>
         </div>
 
-        <!-- 3 Indikator Item APD Utama -->
+        <!-- 4 Indikator Item APD Berbasis Bagian Tubuh -->
         <div class="bg-white border border-sky-200/80 rounded-2xl p-4 shadow-sm space-y-3">
-          <h3 class="text-sm font-bold text-slate-800">Indikator Item APD</h3>
+          <h3 class="text-sm font-bold text-slate-800">Indikator Item APD (Titik Tubuh)</h3>
 
           <!-- 1. Helm Keselamatan -->
           <div id="cardHelmet" class="flex items-center justify-between p-3 rounded-xl bg-sky-50/70 border border-sky-200/70 transition">
@@ -186,7 +219,7 @@
               </div>
               <div>
                 <p class="text-sm font-semibold text-slate-800">Helm Keselamatan</p>
-                <p id="descHelmet" class="text-xs text-slate-600">Area kepala atas</p>
+                <p id="descHelmet" class="text-xs text-slate-600">Area ubun-ubun di atas kepala</p>
               </div>
             </div>
             <span id="badgeHelmet" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">
@@ -198,7 +231,7 @@
           <div id="cardVest" class="flex items-center justify-between p-3 rounded-xl bg-sky-50/70 border border-sky-200/70 transition">
             <div class="flex items-center gap-3">
               <div class="w-9 h-9 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
-                <!-- Custom Simple Inline SVG: Vest / Shirt -->
+                <!-- Custom Simple Inline SVG: Safety Vest -->
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M8 4h8l3 5-2 2v9H7v-9l-2-2 3-5z" />
                   <path d="M12 4v16" />
@@ -206,7 +239,7 @@
               </div>
               <div>
                 <p class="text-sm font-semibold text-slate-800">Rompi Keselamatan</p>
-                <p id="descVest" class="text-xs text-slate-600">Area dada &amp; torso</p>
+                <p id="descVest" class="text-xs text-slate-600">Area dada antara bahu &amp; pinggul</p>
               </div>
             </div>
             <span id="badgeVest" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">
@@ -228,10 +261,30 @@
               </div>
               <div>
                 <p class="text-sm font-semibold text-slate-800">Sarung Tangan</p>
-                <p id="descGloves" class="text-xs text-slate-600">Area pelindung tangan</p>
+                <p id="descGloves" class="text-xs text-slate-600">Area pergelangan &amp; telapak tangan</p>
               </div>
             </div>
             <span id="badgeGloves" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">
+              Belum Diperiksa
+            </span>
+          </div>
+
+          <!-- 4. Sepatu Keselamatan -->
+          <div id="cardShoes" class="flex items-center justify-between p-3 rounded-xl bg-sky-50/70 border border-sky-200/70 transition">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                <!-- Custom Simple Inline SVG: Safety Shoe / Boot -->
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 14h6l2-6h3v8h5v4H4v-6z" />
+                  <path d="M4 18h16" />
+                </svg>
+              </div>
+              <div>
+                <p class="text-sm font-semibold text-slate-800">Sepatu Keselamatan</p>
+                <p id="descShoes" class="text-xs text-slate-600">Area pergelangan kaki &amp; telapak kaki</p>
+              </div>
+            </div>
+            <span id="badgeShoes" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">
               Belum Diperiksa
             </span>
           </div>
@@ -256,20 +309,31 @@
 
   <script>
     /**
-     * AI Pemantau APD Kamera
-     * Mendukung feed kamera webcam laptop (mirror), fallback Mode Simulasi tanpa kamera,
-     * analisis warna/kecahayaan area frame di canvas overlay, pembaruan status APD, dan log.
+     * AI Pemantau APD Seluruh Badan
+     * Menggunakan MediaPipe Pose untuk melacak kerangka seluruh tubuh (kepala, bahu,
+     * lengan/pergelangan tangan, pinggul, lutut, pergelangan kaki/telapak kaki) pada
+     * feed kamera cermin, memeriksa kelengkapan bagian tubuh dalam bingkai, mengevaluasi
+     * area APD (Helm, Rompi, Sarung Tangan, Sepatu), dan menyediakan Mode Simulasi.
      */
     const state = {
       mode: 'idle', // 'idle' | 'camera' | 'demo'
       stream: null,
       animFrameId: null,
+      poseInstance: null,
+      poseBusy: false,
+      latestLandmarks: null,
       lastLogTime: 0,
       lastCompliant: null,
+      visibility: {
+        head: false,
+        torso: false,
+        legs: false,
+      },
       ppe: {
         helmet: null, // true | false | null
         vest: null,
         gloves: null,
+        shoes: null,
       },
       demoCycleTimer: null,
       demoStep: 0,
@@ -284,7 +348,15 @@
     function showBanner(message, tone = 'info') {
       const banner = document.getElementById('infoBanner');
       const textEl = document.getElementById('infoBannerText');
-      banner.classList.remove('hidden', 'bg-sky-100/80', 'border-sky-300', 'text-sky-900', 'bg-amber-100/80', 'border-amber-300', 'text-amber-950');
+      banner.classList.remove(
+        'hidden',
+        'bg-sky-100/80',
+        'border-sky-300',
+        'text-sky-900',
+        'bg-amber-100/80',
+        'border-amber-300',
+        'text-amber-950'
+      );
 
       if (tone === 'warn') {
         banner.classList.add('bg-amber-100/80', 'border-amber-300', 'text-amber-950');
@@ -304,23 +376,71 @@
       return now.toTimeString().slice(0, 8);
     }
 
+    // Memperbarui indikator bagian tubuh mana saja yang terlihat di bingkai kamera
+    function updateBodyVisibilityUI() {
+      const config = [
+        { key: 'head', boxId: 'visHeadBox', badgeId: 'visHeadBadge', okLabel: 'Terlihat', missLabel: 'Mundur' },
+        { key: 'torso', boxId: 'visTorsoBox', badgeId: 'visTorsoBadge', okLabel: 'Terlihat', missLabel: 'Sesuaikan' },
+        { key: 'legs', boxId: 'visLegsBox', badgeId: 'visLegsBadge', okLabel: 'Terlihat', missLabel: 'Mundur' },
+      ];
+
+      let visibleCount = 0;
+      config.forEach((item) => {
+        const ok = Boolean(state.visibility[item.key]);
+        if (ok) visibleCount++;
+        const box = document.getElementById(item.boxId);
+        const badge = document.getElementById(item.badgeId);
+
+        if (state.mode === 'idle') {
+          badge.textContent = 'Menunggu';
+          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700';
+          box.className = 'p-2.5 rounded-xl bg-sky-50/70 border border-sky-200/70 flex items-center justify-between gap-2';
+        } else if (ok) {
+          badge.textContent = item.okLabel;
+          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
+          box.className = 'p-2.5 rounded-xl bg-sky-50/90 border border-sky-200 flex items-center justify-between gap-2';
+        } else {
+          badge.textContent = item.missLabel;
+          badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900';
+          box.className = 'p-2.5 rounded-xl bg-amber-50/80 border border-amber-300/80 flex items-center justify-between gap-2';
+        }
+      });
+
+      const framingBadge = document.getElementById('framingSummaryBadge');
+      if (state.mode === 'idle') {
+        framingBadge.textContent = 'Bingkai Badan: Menunggu';
+      } else if (visibleCount === 3) {
+        framingBadge.textContent = 'Bingkai Badan: Penuh (Kepala–Kaki)';
+      } else {
+        framingBadge.textContent = `Bingkai Badan: ${visibleCount}/3 Bagian Terlihat`;
+      }
+    }
+
     // Menambahkan catatan ke log pemeriksaan terbaru
     function addCheckLog(reason = 'Pemantauan') {
-      if (state.ppe.helmet === null || state.ppe.vest === null || state.ppe.gloves === null) return;
+      if (
+        state.ppe.helmet === null ||
+        state.ppe.vest === null ||
+        state.ppe.gloves === null ||
+        state.ppe.shoes === null
+      ) {
+        return;
+      }
 
-      const isCompliant = state.ppe.helmet && state.ppe.vest && state.ppe.gloves;
+      const isCompliant = Boolean(state.ppe.helmet && state.ppe.vest && state.ppe.gloves && state.ppe.shoes);
       const missing = [];
       if (!state.ppe.helmet) missing.push('Helm');
       if (!state.ppe.vest) missing.push('Rompi');
       if (!state.ppe.gloves) missing.push('Sarung Tangan');
+      if (!state.ppe.shoes) missing.push('Sepatu');
 
       const summary = isCompliant
-        ? 'Patuh — Semua APD lengkap'
+        ? 'Patuh — Seluruh APD lengkap'
         : `Perlu Perhatian — Kurang: ${missing.join(', ')}`;
 
       state.logs.unshift({
         time: formatTimeNow(),
-        source: state.mode === 'camera' ? 'Kamera' : 'Simulasi',
+        source: state.mode === 'camera' ? 'Kamera Pose' : 'Simulasi Badan',
         summary,
         compliant: isCompliant,
         reason,
@@ -362,10 +482,57 @@
 
     // Memperbarui tampilan kartu status APD dan kepatuhan keseluruhan
     function updatePPEUI() {
+      updateBodyVisibilityUI();
+
       const items = [
-        { key: 'helmet', badgeId: 'badgeHelmet', cardId: 'cardHelmet', descId: 'descHelmet', okText: 'Terdeteksi', missText: 'Tidak Terdeteksi', okDesc: 'Pelindung kepala terpantau', missDesc: 'Helm belum terlihat di area atas' },
-        { key: 'vest', badgeId: 'badgeVest', cardId: 'cardVest', descId: 'descVest', okText: 'Terdeteksi', missText: 'Tidak Terdeteksi', okDesc: 'Rompi keselamatan terpantau', missDesc: 'Rompi belum terlihat di area dada' },
-        { key: 'gloves', badgeId: 'badgeGloves', cardId: 'cardGloves', descId: 'descGloves', okText: 'Terdeteksi', missText: 'Tidak Terdeteksi', okDesc: 'Pelindung tangan terpantau', missDesc: 'Sarung tangan belum terlihat' },
+        {
+          key: 'helmet',
+          badgeId: 'badgeHelmet',
+          cardId: 'cardHelmet',
+          descId: 'descHelmet',
+          btnId: 'simBtnHelmet',
+          shortName: 'Helm',
+          okText: 'Terdeteksi',
+          missText: 'Tidak Terdeteksi',
+          okDesc: 'Helm terpantau di area atas kepala',
+          missDesc: 'Helm belum terdeteksi di atas kepala',
+        },
+        {
+          key: 'vest',
+          badgeId: 'badgeVest',
+          cardId: 'cardVest',
+          descId: 'descVest',
+          btnId: 'simBtnVest',
+          shortName: 'Rompi',
+          okText: 'Terdeteksi',
+          missText: 'Tidak Terdeteksi',
+          okDesc: 'Rompi keselamatan terpantau di badan',
+          missDesc: 'Rompi belum terdeteksi di area dada/badan',
+        },
+        {
+          key: 'gloves',
+          badgeId: 'badgeGloves',
+          cardId: 'cardGloves',
+          descId: 'descGloves',
+          btnId: 'simBtnGloves',
+          shortName: 'Sarung Tangan',
+          okText: 'Terdeteksi',
+          missText: 'Tidak Terdeteksi',
+          okDesc: 'Sarung tangan terpantau di pergelangan/tangan',
+          missDesc: 'Sarung tangan belum terdeteksi di tangan',
+        },
+        {
+          key: 'shoes',
+          badgeId: 'badgeShoes',
+          cardId: 'cardShoes',
+          descId: 'descShoes',
+          btnId: 'simBtnShoes',
+          shortName: 'Sepatu',
+          okText: 'Terdeteksi',
+          missText: 'Tidak Terdeteksi',
+          okDesc: 'Sepatu keselamatan terpantau di area kaki',
+          missDesc: 'Sepatu belum terdeteksi (pastikan kaki terlihat)',
+        },
       ];
 
       items.forEach((it) => {
@@ -373,6 +540,11 @@
         const badge = document.getElementById(it.badgeId);
         const card = document.getElementById(it.cardId);
         const desc = document.getElementById(it.descId);
+        const simBtn = document.getElementById(it.btnId);
+
+        if (simBtn) {
+          simBtn.textContent = `${it.shortName}: ${val ? 'Ada' : 'Kosong'}`;
+        }
 
         badge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold';
         card.className = 'flex items-center justify-between p-3 rounded-xl border transition';
@@ -394,37 +566,31 @@
         }
       });
 
-      // Sinkronkan label tombol uji cepat
-      document.getElementById('simBtnHelmet').textContent = `Helm: ${state.ppe.helmet ? 'Ada' : 'Kosong'}`;
-      document.getElementById('simBtnVest').textContent = `Rompi: ${state.ppe.vest ? 'Ada' : 'Kosong'}`;
-      document.getElementById('simBtnGloves').textContent = `Sarung Tangan: ${state.ppe.gloves ? 'Ada' : 'Kosong'}`;
-
       const overallText = document.getElementById('overallStatusText');
       const overallSub = document.getElementById('overallSubText');
       const overallBadge = document.getElementById('overallBadge');
 
       if (state.ppe.helmet === null) {
         overallText.textContent = 'Menunggu Data';
-        overallSub.textContent = 'Aktifkan kamera atau mode simulasi untuk mulai.';
+        overallSub.textContent = 'Aktifkan kamera atau simulasi seluruh badan untuk mulai.';
         overallBadge.textContent = 'SIAGA';
         overallBadge.className = 'px-3.5 py-2 rounded-xl bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold shrink-0';
         return;
       }
 
-      const isCompliant = Boolean(state.ppe.helmet && state.ppe.vest && state.ppe.gloves);
+      const isCompliant = Boolean(state.ppe.helmet && state.ppe.vest && state.ppe.gloves && state.ppe.shoes);
       if (isCompliant) {
         overallText.textContent = 'Patuh';
-        overallSub.textContent = 'Helm, rompi keselamatan, dan sarung tangan lengkap terdeteksi.';
-        overallBadge.textContent = 'AMAN / PATUH';
+        overallSub.textContent = 'Helm, rompi, sarung tangan, dan sepatu keselamatan lengkap terdeteksi.';
+        overallBadge.textContent = 'PATUH';
         overallBadge.className = 'px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold shrink-0';
       } else {
         overallText.textContent = 'Perlu Perhatian';
-        overallSub.textContent = 'Satu atau lebih perlengkapan APD belum terdeteksi dengan jelas.';
-        overallBadge.textContent = 'PERHATIAN';
+        overallSub.textContent = 'Satu atau lebih APD belum terdeteksi atau tubuh perlu diposisikan lebih penuh.';
+        overallBadge.textContent = 'PERLU PERHATIAN';
         overallBadge.className = 'px-3.5 py-2 rounded-xl bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold shrink-0';
       }
 
-      // Catat otomatis ke log jika status kepatuhan berubah
       const now = Date.now();
       if (state.lastCompliant !== isCompliant && now - state.lastLogTime > 1200) {
         state.lastCompliant = isCompliant;
@@ -433,135 +599,375 @@
       }
     }
 
-    // Menganalisis zona frame (atas = helm, tengah = rompi, bawah = tangan) untuk feed kamera
-    function analyzeCameraFrameZones(width, height) {
-      try {
-        const zones = {
-          helmet: { x: Math.floor(width * 0.35), y: Math.floor(height * 0.12), w: Math.floor(width * 0.30), h: Math.floor(height * 0.22) },
-          vest:   { x: Math.floor(width * 0.30), y: Math.floor(height * 0.38), w: Math.floor(width * 0.40), h: Math.floor(height * 0.30) },
-          gloves: { x: Math.floor(width * 0.22), y: Math.floor(height * 0.68), w: Math.floor(width * 0.56), h: Math.floor(height * 0.24) },
-        };
-
-        const hasHighContrastOrColor = (z) => {
-          const safeW = Math.max(8, z.w);
-          const safeH = Math.max(8, z.h);
-          const imgData = ctx.getImageData(z.x, z.y, safeW, safeH).data;
-          let activePixels = 0;
-          let totalSamples = 0;
-
-          for (let i = 0; i < imgData.length; i += 16) {
-            const r = imgData[i];
-            const g = imgData[i + 1];
-            const b = imgData[i + 2];
-            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-            // Deteksi area terang/berwarna (seperti helm, rompi reflektif, sarung tangan)
-            const colorful = Math.max(r, g, b) - Math.min(r, g, b) > 22 || lum > 95;
-            if (colorful) activePixels++;
-            totalSamples++;
-          }
-          return totalSamples > 0 && activePixels / totalSamples > 0.22;
-        };
-
-        state.ppe.helmet = hasHighContrastOrColor(zones.helmet);
-        state.ppe.vest = hasHighContrastOrColor(zones.vest);
-        state.ppe.gloves = hasHighContrastOrColor(zones.gloves);
-        return zones;
-      } catch (err) {
-        return null;
-      }
+    // Helper: mengonversi landmark terbalik (karena tampilan cermin) ke koordinat piksel kanvas
+    function toMirroredPoint(lm, width, height) {
+      return {
+        x: (1 - lm.x) * width,
+        y: lm.y * height,
+        vis: lm.visibility ?? 0,
+      };
     }
 
-    // Menggambar kotak zona deteksi & label pada kanvas
-    function drawDetectionBoxes(width, height, zones) {
-      const boxDefs = [
-        { key: 'helmet', label: 'Helm', rect: zones.helmet },
-        { key: 'vest', label: 'Rompi', rect: zones.vest },
-        { key: 'gloves', label: 'Sarung Tangan', rect: zones.gloves },
+    // Helper: menghitung persentase piksel berwarna terang/high-vis (kuning/oranye/hijau cerah) atau kontras
+    function sampleRegionMetrics(x, y, w, h, mode = 'highvis') {
+      const safeX = Math.max(0, Math.min(canvasEl.width - 2, Math.floor(x)));
+      const safeY = Math.max(0, Math.min(canvasEl.height - 2, Math.floor(y)));
+      const safeW = Math.max(6, Math.min(canvasEl.width - safeX, Math.floor(w)));
+      const safeH = Math.max(6, Math.min(canvasEl.height - safeY, Math.floor(h)));
+
+      if (safeW < 6 || safeH < 6) return 0;
+
+      const data = ctx.getImageData(safeX, safeY, safeW, safeH).data;
+      let hits = 0;
+      let samples = 0;
+
+      for (let i = 0; i < data.length; i += 16) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const maxC = Math.max(r, g, b);
+        const minC = Math.min(r, g, b);
+        const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+
+        if (mode === 'highvis') {
+          // Rompi / helm / sarung tangan / sepatu high-visibility (kuning, oranye, lime, atau terang)
+          const isSafetyYellowOrOrange = r > 145 && g > 85 && b < 130 && sat > 0.25;
+          const isSafetyLime = g > 145 && r > 90 && b < 120 && sat > 0.22;
+          const isBrightGear = lum > 135;
+          if (isSafetyYellowOrOrange || isSafetyLime || isBrightGear) hits++;
+        } else {
+          // Deteksi kehadiran objek/kontras jelas pada area sendi tangan/kaki
+          const hasStructure = sat > 0.2 || lum > 110;
+          if (hasStructure) hits++;
+        }
+        samples++;
+      }
+
+      return samples > 0 ? hits / samples : 0;
+    }
+
+    // Mengevaluasi APD berdasarkan landmark seluruh tubuh MediaPipe Pose
+    function evaluatePoseAndAPD(landmarks, width, height) {
+      // Indeks MediaPipe Pose:
+      // 0: nose, 7: left ear, 8: right ear, 11: left shoulder, 12: right shoulder,
+      // 15: left wrist, 16: right wrist, 19: left index, 20: right index,
+      // 23: left hip, 24: right hip, 25: left knee, 26: right knee,
+      // 27: left ankle, 28: right ankle, 31: left foot index, 32: right foot index
+      const nose = toMirroredPoint(landmarks[0], width, height);
+      const lShoulder = toMirroredPoint(landmarks[11], width, height);
+      const rShoulder = toMirroredPoint(landmarks[12], width, height);
+      const lWrist = toMirroredPoint(landmarks[15], width, height);
+      const rWrist = toMirroredPoint(landmarks[16], width, height);
+      const lHip = toMirroredPoint(landmarks[23], width, height);
+      const rHip = toMirroredPoint(landmarks[24], width, height);
+      const lAnkle = toMirroredPoint(landmarks[27], width, height);
+      const rAnkle = toMirroredPoint(landmarks[28], width, height);
+
+      const headVisible = nose.vis > 0.5 && nose.y > 10 && nose.y < height * 0.65;
+      const torsoVisible =
+        (lShoulder.vis > 0.5 || rShoulder.vis > 0.5) &&
+        (lHip.vis > 0.45 || rHip.vis > 0.45);
+      const legsVisible =
+        (lAnkle.vis > 0.45 && lAnkle.y < height * 0.98) ||
+        (rAnkle.vis > 0.45 && rAnkle.y < height * 0.98);
+
+      state.visibility = {
+        head: headVisible,
+        torso: torsoVisible,
+        legs: legsVisible,
+      };
+
+      const shoulderSpan = Math.max(45, Math.abs(lShoulder.x - rShoulder.x) || 90);
+      const torsoTopY = Math.min(lShoulder.y, rShoulder.y);
+      const torsoBotY = Math.max(lHip.y, rHip.y);
+
+      // 1. Zona Helm Keselamatan di atas kepala/hidung/bahu
+      const helmetBox = {
+        x: nose.x - shoulderSpan * 0.52,
+        y: Math.max(4, nose.y - shoulderSpan * 0.78),
+        w: shoulderSpan * 1.04,
+        h: Math.max(36, shoulderSpan * 0.65),
+      };
+
+      // 2. Zona Rompi Keselamatan di dada & badan antara bahu dan pinggul
+      const midShoulderX = (lShoulder.x + rShoulder.x) * 0.5;
+      const vestBox = {
+        x: midShoulderX - shoulderSpan * 0.62,
+        y: torsoTopY + 4,
+        w: shoulderSpan * 1.24,
+        h: Math.max(40, (torsoBotY - torsoTopY) * 0.88),
+      };
+
+      // 3. Zona Sarung Tangan di sekitar pergelangan tangan kiri & kanan
+      const gloveRadius = Math.max(22, shoulderSpan * 0.24);
+      const lGloveBox = {
+        x: lWrist.x - gloveRadius,
+        y: lWrist.y - gloveRadius,
+        w: gloveRadius * 2,
+        h: gloveRadius * 2,
+      };
+      const rGloveBox = {
+        x: rWrist.x - gloveRadius,
+        y: rWrist.y - gloveRadius,
+        w: gloveRadius * 2,
+        h: gloveRadius * 2,
+      };
+
+      // 4. Zona Sepatu Keselamatan di area pergelangan kaki kiri & kanan
+      const shoeW = Math.max(32, shoulderSpan * 0.36);
+      const shoeH = Math.max(24, shoulderSpan * 0.24);
+      const lShoeBox = {
+        x: lAnkle.x - shoeW * 0.5,
+        y: lAnkle.y - shoeH * 0.35,
+        w: shoeW,
+        h: shoeH,
+      };
+      const rShoeBox = {
+        x: rAnkle.x - shoeW * 0.5,
+        y: rAnkle.y - shoeH * 0.35,
+        w: shoeW,
+        h: shoeH,
+      };
+
+      try {
+        const helmetScore = headVisible ? sampleRegionMetrics(helmetBox.x, helmetBox.y, helmetBox.w, helmetBox.h, 'highvis') : 0;
+        const vestScore = torsoVisible ? sampleRegionMetrics(vestBox.x, vestBox.y, vestBox.w, vestBox.h, 'highvis') : 0;
+
+        const lGloveScore = lWrist.vis > 0.45 ? sampleRegionMetrics(lGloveBox.x, lGloveBox.y, lGloveBox.w, lGloveBox.h, 'hand') : 0;
+        const rGloveScore = rWrist.vis > 0.45 ? sampleRegionMetrics(rGloveBox.x, rGloveBox.y, rGloveBox.w, rGloveBox.h, 'hand') : 0;
+        const glovesDetected =
+          (lWrist.vis > 0.45 && lGloveScore > 0.22) ||
+          (rWrist.vis > 0.45 && rGloveScore > 0.22);
+
+        const lShoeScore = lAnkle.vis > 0.45 ? sampleRegionMetrics(lShoeBox.x, lShoeBox.y, lShoeBox.w, lShoeBox.h, 'hand') : 0;
+        const rShoeScore = rAnkle.vis > 0.45 ? sampleRegionMetrics(rShoeBox.x, rShoeBox.y, rShoeBox.w, rShoeBox.h, 'hand') : 0;
+        const shoesDetected =
+          legsVisible &&
+          ((lAnkle.vis > 0.45 && lShoeScore > 0.2) || (rAnkle.vis > 0.45 && rShoeScore > 0.2));
+
+        state.ppe.helmet = headVisible && helmetScore > 0.24;
+        state.ppe.vest = torsoVisible && vestScore > 0.24;
+        state.ppe.gloves = glovesDetected;
+        state.ppe.shoes = shoesDetected;
+      } catch (err) {
+        // Lewati jika pembacaan piksel belum siap
+      }
+
+      return {
+        helmetBox,
+        vestBox,
+        lGloveBox,
+        rGloveBox,
+        lShoeBox,
+        rShoeBox,
+        lWrist,
+        rWrist,
+        lAnkle,
+        rAnkle,
+      };
+    }
+
+    // Menggambar kerangka seluruh tubuh & kotak area APD pada kanvas
+    function drawFullBodyOverlay(landmarks, regions) {
+      const w = canvasEl.width;
+      const h = canvasEl.height;
+
+      const mirroredLandmarks = landmarks.map((lm) => ({
+        x: 1 - lm.x,
+        y: lm.y,
+        z: lm.z,
+        visibility: lm.visibility,
+      }));
+
+      // Koneksi kerangka seluruh badan (kepala, badan, tangan, kaki)
+      const POSE_CONNECTIONS_CUSTOM = [
+        [0, 11], [0, 12],
+        [11, 12],
+        [11, 13], [13, 15], [15, 17], [15, 19], [15, 21],
+        [12, 14], [14, 16], [16, 18], [16, 20], [16, 22],
+        [11, 23], [12, 24], [23, 24],
+        [23, 25], [25, 27], [27, 29], [27, 31],
+        [24, 26], [26, 28], [28, 30], [28, 32],
       ];
 
-      boxDefs.forEach((b) => {
-        const ok = Boolean(state.ppe[b.key]);
-        const strokeCol = ok ? '#0284c7' : '#d97706';
-        const fillCol = ok ? 'rgba(2, 132, 199, 0.12)' : 'rgba(217, 119, 6, 0.14)';
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      POSE_CONNECTIONS_CUSTOM.forEach(([a, b]) => {
+        const ptA = mirroredLandmarks[a];
+        const ptB = mirroredLandmarks[b];
+        if (ptA && ptB && (ptA.visibility ?? 0) > 0.4 && (ptB.visibility ?? 0) > 0.4) {
+          ctx.beginPath();
+          ctx.moveTo(ptA.x * w, ptA.y * h);
+          ctx.lineTo(ptB.x * w, ptB.y * h);
+          ctx.stroke();
+        }
+      });
 
-        ctx.save();
+      mirroredLandmarks.forEach((pt) => {
+        if ((pt.visibility ?? 0) > 0.4) {
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(pt.x * w, pt.y * h, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      });
+
+      const drawZone = (rect, ok, label) => {
+        const strokeCol = ok ? '#0284c7' : '#d97706';
+        const fillCol = ok ? 'rgba(2, 132, 199, 0.14)' : 'rgba(217, 119, 6, 0.14)';
         ctx.fillStyle = fillCol;
         ctx.strokeStyle = strokeCol;
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(b.rect.x, b.rect.y, b.rect.w, b.rect.h, 8);
+        ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 8);
         ctx.fill();
         ctx.stroke();
 
-        const tagText = `${b.label}: ${ok ? 'OK' : 'Cek'}`;
-        ctx.font = '600 12px Inter, sans-serif';
-        const textWidth = ctx.measureText(tagText).width;
-        const tagW = textWidth + 14;
-        const tagH = 22;
-        const tagX = b.rect.x;
-        const tagY = Math.max(6, b.rect.y - tagH - 4);
-
+        ctx.font = '600 11px Inter, sans-serif';
+        const text = `${label}: ${ok ? 'OK' : 'Cek'}`;
+        const tw = ctx.measureText(text).width + 12;
+        const tx = Math.max(4, Math.min(w - tw - 4, rect.x));
+        const ty = Math.max(4, rect.y - 22);
         ctx.fillStyle = strokeCol;
         ctx.beginPath();
-        ctx.roundRect(tagX, tagY, tagW, tagH, 6);
+        ctx.roundRect(tx, ty, tw, 18, 5);
         ctx.fill();
-
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(tagText, tagX + 7, tagY + 15);
-        ctx.restore();
-      });
+        ctx.fillText(text, tx + 6, ty + 12);
+      };
+
+      if (regions) {
+        if (state.visibility.head) drawZone(regions.helmetBox, Boolean(state.ppe.helmet), 'Helm');
+        if (state.visibility.torso) drawZone(regions.vestBox, Boolean(state.ppe.vest), 'Rompi');
+        if (regions.lWrist.vis > 0.45) drawZone(regions.lGloveBox, Boolean(state.ppe.gloves), 'Tangan');
+        if (regions.rWrist.vis > 0.45) drawZone(regions.rGloveBox, Boolean(state.ppe.gloves), 'Tangan');
+        if (regions.lAnkle.vis > 0.45) drawZone(regions.lShoeBox, Boolean(state.ppe.shoes), 'Sepatu');
+        if (regions.rAnkle.vis > 0.45) drawZone(regions.rShoeBox, Boolean(state.ppe.shoes), 'Sepatu');
+      }
+
+      ctx.restore();
     }
 
-    // Loop render utama untuk Kamera atau Simulasi
+    // Menggambar ilustrasi seluruh badan pada Mode Simulasi
+    function drawSimulatedFullBody(w, h) {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#e0f2fe');
+      grad.addColorStop(1, '#f0f9ff');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      const cx = w * 0.5;
+      const headY = h * 0.18;
+      const shoulderY = h * 0.31;
+      const hipY = h * 0.56;
+      const ankleY = h * 0.85;
+
+      // Garis kerangka simulasi seluruh badan
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, headY + 18);
+      ctx.lineTo(cx, hipY);
+      ctx.moveTo(cx - 58, shoulderY);
+      ctx.lineTo(cx + 58, shoulderY);
+      ctx.moveTo(cx - 58, shoulderY);
+      ctx.lineTo(cx - 72, hipY + 15);
+      ctx.moveTo(cx + 58, shoulderY);
+      ctx.lineTo(cx + 72, hipY + 15);
+      ctx.moveTo(cx - 32, hipY);
+      ctx.lineTo(cx - 36, ankleY);
+      ctx.moveTo(cx + 32, hipY);
+      ctx.lineTo(cx + 36, ankleY);
+      ctx.stroke();
+
+      // Kepala
+      ctx.fillStyle = '#bae6fd';
+      ctx.beginPath();
+      ctx.arc(cx, headY, 22, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rompi pada badan
+      if (state.ppe.vest) {
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.55)';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(cx - 52, shoulderY + 4, 104, hipY - shoulderY - 6, 10);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Helm di atas kepala
+      if (state.ppe.helmet) {
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.75)';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, headY - 4, 25, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Sarung tangan di ujung lengan
+      [cx - 72, cx + 72].forEach((gx) => {
+        ctx.fillStyle = state.ppe.gloves ? 'rgba(2, 132, 199, 0.75)' : 'rgba(148, 163, 184, 0.5)';
+        ctx.beginPath();
+        ctx.arc(gx, hipY + 18, 13, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Sepatu di pergelangan kaki
+      [cx - 36, cx + 36].forEach((sx) => {
+        ctx.fillStyle = state.ppe.shoes ? 'rgba(15, 23, 42, 0.78)' : 'rgba(148, 163, 184, 0.5)';
+        ctx.beginPath();
+        ctx.roundRect(sx - 18, ankleY - 6, 36, 18, 6);
+        ctx.fill();
+      });
+
+      ctx.restore();
+    }
+
+    // Loop render utama untuk Kamera (MediaPipe Pose) atau Mode Simulasi
     function renderLoop() {
       const w = canvasEl.width;
       const h = canvasEl.height;
 
       if (state.mode === 'camera' && videoEl.readyState >= 2) {
         ctx.save();
-        // Tampilan cermin (mirrored) agar alami di kamera laptop
         ctx.translate(w, 0);
         ctx.scale(-1, 1);
         ctx.drawImage(videoEl, 0, 0, w, h);
         ctx.restore();
 
-        const zones = analyzeCameraFrameZones(w, h);
-        if (zones) {
-          drawDetectionBoxes(w, h, zones);
+        if (state.poseInstance && !state.poseBusy) {
+          state.poseBusy = true;
+          state.poseInstance
+            .send({ image: videoEl })
+            .catch(() => {
+              // Abaikan frame yang gagal diproses sementara
+            })
+            .finally(() => {
+              state.poseBusy = false;
+            });
+        }
+
+        if (state.latestLandmarks) {
+          const regions = evaluatePoseAndAPD(state.latestLandmarks, w, h);
+          drawFullBodyOverlay(state.latestLandmarks, regions);
+        } else {
+          state.visibility = { head: false, torso: false, legs: false };
         }
         updatePPEUI();
       } else if (state.mode === 'demo') {
-        // Latar simulasi bersih bernuansa biru lembut
-        const grad = ctx.createLinearGradient(0, 0, 0, h);
-        grad.addColorStop(0, '#e0f2fe');
-        grad.addColorStop(1, '#f0f9ff');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, w, h);
-
-        // Siluet pekerja sederhana pada kanvas simulasi
-        const cx = w * 0.5;
-        ctx.save();
-        ctx.fillStyle = '#bae6fd';
-        ctx.beginPath();
-        ctx.arc(cx, h * 0.24, h * 0.09, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.roundRect(cx - w * 0.14, h * 0.36, w * 0.28, h * 0.32, 16);
-        ctx.fill();
-
-        ctx.beginPath();
-        ctx.arc(cx - w * 0.22, h * 0.78, h * 0.055, 0, Math.PI * 2);
-        ctx.arc(cx + w * 0.22, h * 0.78, h * 0.055, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        const zones = {
-          helmet: { x: Math.floor(w * 0.36), y: Math.floor(h * 0.11), w: Math.floor(w * 0.28), h: Math.floor(h * 0.22) },
-          vest:   { x: Math.floor(w * 0.32), y: Math.floor(h * 0.36), w: Math.floor(w * 0.36), h: Math.floor(h * 0.30) },
-          gloves: { x: Math.floor(w * 0.22), y: Math.floor(h * 0.68), w: Math.floor(w * 0.56), h: Math.floor(h * 0.22) },
-        };
-        drawDetectionBoxes(w, h, zones);
+        state.visibility = { head: true, torso: true, legs: true };
+        drawSimulatedFullBody(w, h);
       }
 
       state.animFrameId = requestAnimationFrame(renderLoop);
@@ -580,6 +986,30 @@
         state.stream.getTracks().forEach((track) => track.stop());
         state.stream = null;
       }
+      state.latestLandmarks = null;
+    }
+
+    // Inisialisasi MediaPipe Pose sekali saja
+    function ensurePoseModel() {
+      if (state.poseInstance || typeof window.Pose === 'undefined') return;
+      const pose = new window.Pose({
+        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${file}`,
+      });
+      pose.setOptions({
+        modelComplexity: 1,
+        smoothLandmarks: true,
+        enableSegmentation: false,
+        minDetectionConfidence: 0.5,
+        minTrackingConfidence: 0.5,
+      });
+      pose.onResults((results) => {
+        if (results && results.poseLandmarks) {
+          state.latestLandmarks = results.poseLandmarks;
+        } else {
+          state.latestLandmarks = null;
+        }
+      });
+      state.poseInstance = pose;
     }
 
     // Mengaktifkan kamera webcam laptop dengan penanganan error ramah
@@ -593,7 +1023,10 @@
       const placeholder = document.getElementById('idlePlaceholder');
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showBanner('Browser ini tidak mendukung akses kamera. Gunakan Mode Simulasi untuk mencoba fitur pemantauan APD.', 'warn');
+        showBanner(
+          'Browser ini tidak mendukung akses kamera langsung. Simulasi Seluruh Badan diaktifkan agar Anda tetap bisa menguji deteksi APD.',
+          'warn'
+        );
         startDemoMode(false);
         return;
       }
@@ -611,25 +1044,30 @@
         videoEl.srcObject = stream;
         await videoEl.play();
 
+        ensurePoseModel();
         state.mode = 'camera';
         state.lastCompliant = null;
         placeholder.classList.add('hidden');
         hideBanner();
 
         dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-        label.textContent = 'Kamera Aktif (Cermin)';
+        label.textContent = 'Kamera Pose Aktif (Cermin)';
         document.getElementById('btnStartCameraText').textContent = 'Kamera Aktif';
-        document.getElementById('btnToggleDemoText').textContent = 'Mode Simulasi';
+        document.getElementById('btnToggleDemoText').textContent = 'Simulasi Seluruh Badan';
 
         renderLoop();
       } catch (err) {
-        let pesan = 'Kamera tidak dapat dibuka. Mode simulasi diaktifkan agar Anda tetap dapat menguji aplikasi.';
+        let pesan =
+          'Kamera tidak dapat dibuka. Simulasi Seluruh Badan diaktifkan agar Anda tetap dapat mencoba aplikasi.';
         if (err && err.name === 'NotAllowedError') {
-          pesan = 'Izin kamera ditolak di browser. Anda dapat mengizinkannya di pengaturan situs atau memakai Mode Simulasi.';
+          pesan =
+            'Izin kamera ditolak oleh browser atau pembatasan iframe/sandbox. Izinkan kamera di pengaturan browser atau gunakan Simulasi Seluruh Badan.';
         } else if (err && err.name === 'NotFoundError') {
-          pesan = 'Kamera laptop tidak ditemukan. Mode simulasi diaktifkan sebagai pengganti.';
+          pesan =
+            'Kamera laptop tidak ditemukan. Simulasi Seluruh Badan diaktifkan sebagai pengganti.';
         } else if (err && err.name === 'NotReadableError') {
-          pesan = 'Kamera sedang dipakai aplikasi lain (misalnya rapat video). Mode simulasi diaktifkan agar tetap bisa dicoba.';
+          pesan =
+            'Kamera sedang digunakan aplikasi lain (misalnya rapat video/Zoom). Tutup aplikasi kamera lain atau gunakan Simulasi Seluruh Badan.';
         }
 
         showBanner(pesan, 'warn');
@@ -637,7 +1075,7 @@
       }
     }
 
-    // Menjalankan Mode Simulasi tanpa kamera
+    // Menjalankan Mode Simulasi Seluruh Badan tanpa kamera
     function startDemoMode(clearWarnBanner = true) {
       stopCurrentMode();
       if (clearWarnBanner) hideBanner();
@@ -649,14 +1087,14 @@
 
       document.getElementById('idlePlaceholder').classList.add('hidden');
       document.getElementById('statusDot').className = 'w-2.5 h-2.5 rounded-full bg-sky-500';
-      document.getElementById('sourceLabel').textContent = 'Mode Simulasi Aktif';
+      document.getElementById('sourceLabel').textContent = 'Simulasi Seluruh Badan Aktif';
       document.getElementById('btnStartCameraText').textContent = 'Aktifkan Kamera';
       document.getElementById('btnToggleDemoText').textContent = 'Simulasi Jalan';
 
       const presets = [
-        { helmet: true, vest: true, gloves: true },
-        { helmet: true, vest: false, gloves: true },
-        { helmet: false, vest: true, gloves: false },
+        { helmet: true, vest: true, gloves: true, shoes: true },
+        { helmet: true, vest: false, gloves: true, shoes: true },
+        { helmet: false, vest: true, gloves: false, shoes: false },
       ];
 
       const applyPreset = () => {
@@ -665,6 +1103,7 @@
         state.ppe.helmet = p.helmet;
         state.ppe.vest = p.vest;
         state.ppe.gloves = p.gloves;
+        state.ppe.shoes = p.shoes;
         updatePPEUI();
       };
 
@@ -690,20 +1129,25 @@
     });
 
     // Tombol toggle manual per item APD untuk pengujian langsung
-    ['helmet', 'vest', 'gloves'].forEach((itemKey) => {
-      const btnId = itemKey === 'helmet' ? 'simBtnHelmet' : itemKey === 'vest' ? 'simBtnVest' : 'simBtnGloves';
+    [
+      { key: 'helmet', btnId: 'simBtnHelmet' },
+      { key: 'vest', btnId: 'simBtnVest' },
+      { key: 'gloves', btnId: 'simBtnGloves' },
+      { key: 'shoes', btnId: 'simBtnShoes' },
+    ].forEach(({ key, btnId }) => {
       document.getElementById(btnId).addEventListener('click', () => {
         if (state.mode === 'idle') {
           state.mode = 'demo';
+          state.visibility = { head: true, torso: true, legs: true };
           canvasEl.width = 640;
           canvasEl.height = 480;
           document.getElementById('idlePlaceholder').classList.add('hidden');
           document.getElementById('statusDot').className = 'w-2.5 h-2.5 rounded-full bg-sky-500';
-          document.getElementById('sourceLabel').textContent = 'Mode Simulasi Manual';
-          state.ppe = { helmet: true, vest: true, gloves: true };
+          document.getElementById('sourceLabel').textContent = 'Simulasi Manual Seluruh Badan';
+          state.ppe = { helmet: true, vest: true, gloves: true, shoes: true };
           renderLoop();
         }
-        state.ppe[itemKey] = !state.ppe[itemKey];
+        state.ppe[key] = !state.ppe[key];
         updatePPEUI();
       });
     });
