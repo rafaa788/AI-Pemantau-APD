@@ -18,6 +18,7 @@ body {
   min-height: 100vh;
   font-size: 14px;
 }
+.hidden { display: none !important; }
 
 /* Header */
 .topbar { background: var(--navy); color: #fff; }
@@ -50,22 +51,36 @@ body {
   padding: 16px;
   box-shadow: 0 1px 2px rgba(16,24,40,.04);
 }
-.card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; }
 .card-head h2 { font-size: 14px; font-weight: 600; }
+.head-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
 
-/* Kamera */
+/* Kamera: video ditampilkan langsung oleh browser (mulus), kanvas hanya untuk kotak */
 .screen {
   position: relative; aspect-ratio: 4 / 3;
   background: #0b1320; border-radius: 8px; overflow: hidden;
 }
-.screen video { display: none; }
-.screen canvas { width: 100%; height: 100%; display: block; }
+.screen video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; display: block;
+}
+.screen video.mirror { transform: scaleX(-1); }
+.screen canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  display: block; pointer-events: none;
+}
+.cam-badge {
+  position: absolute; left: 10px; top: 10px;
+  background: rgba(15,27,45,.7); color: #fff;
+  font-size: 12px; padding: 4px 10px; border-radius: 6px;
+}
 .overlay-msg {
-  position: absolute; inset: 0;
+  position: absolute; inset: 0; z-index: 2;
   display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center;
   background: #0f1b2d; color: #c7d2e0; font-size: 14px;
 }
 .overlay-msg.hide { display: none; }
+.overlay-msg p { max-width: 320px; text-align: center; line-height: 1.5; padding: 0 16px; }
 .overlay-msg button {
   font-family: inherit; font-size: 14px; font-weight: 600;
   background: var(--blue); color: #fff; border: 0;
@@ -75,21 +90,12 @@ body {
 
 .slider { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--mute); }
 .slider input { accent-color: var(--blue); width: 110px; }
-.head-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
-.hidden { display: none !important; }
 .ghost-btn {
   font-family: inherit; font-size: 12px; font-weight: 600;
   background: #fff; color: var(--blue); border: 1px solid #c7d2fe;
   padding: 6px 12px; border-radius: 8px; cursor: pointer;
 }
 .ghost-btn:hover { background: #eef2ff; }
-.overlay-msg p { max-width: 320px; text-align: center; line-height: 1.5; padding: 0 16px; }
-@media (max-width: 600px) {
-  .layout { padding: 12px 12px 32px; gap: 14px; }
-  .topbar-inner { padding: 12px 14px; }
-  .card { padding: 14px; }
-  .screen { border-radius: 6px; }
-}
 
 /* Status */
 .status-card { display: flex; align-items: center; gap: 16px; }
@@ -107,6 +113,7 @@ body {
 .sub { font-size: 13px; color: var(--mute); margin-top: 2px; }
 
 /* Item APD */
+.calib-note { font-size: 12px; color: var(--mute); line-height: 1.55; margin: -2px 0 14px; }
 .checks { list-style: none; display: flex; flex-direction: column; gap: 14px; }
 .row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; }
 .name { font-weight: 500; }
@@ -132,3 +139,10 @@ body {
 .log li.good b { color: #166534; }
 .log li.bad b { color: #991b1b; }
 .log li.empty { color: var(--mute); }
+
+@media (max-width: 600px) {
+  .layout { padding: 12px 12px 32px; gap: 14px; }
+  .topbar-inner { padding: 12px 14px; }
+  .card { padding: 14px; }
+  .screen { border-radius: 6px; }
+}

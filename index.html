@@ -42,8 +42,9 @@
         </div>
       </div>
       <div class="screen">
-        <video id="video" playsinline muted></video>
+        <video id="video" playsinline muted autoplay></video>
         <canvas id="canvas" width="640" height="480"></canvas>
+        <span id="camBadge" class="cam-badge hidden">Kamera</span>
         <div id="overlayMsg" class="overlay-msg">
           <p>Membuka kamera...</p>
           <button id="btnCam" type="button" style="display:none">Aktifkan Kamera</button>
@@ -63,7 +64,14 @@
       </div>
 
       <div class="card">
-        <div class="card-head"><h2>Item APD</h2></div>
+        <div class="card-head">
+          <h2>Item APD</h2>
+          <div class="head-tools">
+            <button id="btnCalib" type="button" class="ghost-btn">Kalibrasi</button>
+            <button id="btnCalibReset" type="button" class="link-btn hidden">Reset</button>
+          </div>
+        </div>
+        <p id="calibNote" class="calib-note"></p>
         <ul class="checks">
           <li id="rowHelm">
             <div class="row-top"><span class="name">Helm</span><span class="tag" id="tagHelm">-</span></div>
@@ -90,7 +98,7 @@
     </aside>
   </main>
 
-  <!-- Pustaka AI (lihat DEPENDENSI.txt) -->
+  <!-- Pustaka AI -->
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
   <script src="app.js"></script>
