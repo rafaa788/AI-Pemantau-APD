@@ -3,79 +3,105 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gerbang Cek APD</title>
+  <title>Sistem Pemantau APD</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Barlow:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="stripe"></div>
-
-  <header class="top">
-    <h1>GERBANG CEK <span>APD</span></h1>
-    <p>Helm &middot; Rompi &middot; Sarung Tangan</p>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <h1>Sistem Pemantau APD</h1>
+          <p>Pemeriksaan helm, rompi, sarung tangan, dan sepatu</p>
+        </div>
+      </div>
+      <span id="modelState" class="model-state">Model: belum dimuat</span>
+    </div>
   </header>
 
   <main class="layout">
-    <!-- Layar pantau -->
-    <section class="screen-wrap">
-      <div class="screen">
-        <video id="video" playsinline muted></video>
-        <canvas id="canvas" width="640" height="480"></canvas>
-        <div id="overlayMsg" class="overlay-msg">
-          <p>Kamera belum menyala</p>
-          <button id="btnCam" type="button">Nyalakan Kamera</button>
+    <!-- Kamera -->
+    <section class="card cam-card">
+      <div class="card-head">
+        <h2>Tampilan Kamera</h2>
+        <div class="head-tools">
+          <button id="btnSwitch" type="button" class="ghost-btn hidden">Ganti Kamera</button>
+          <label class="slider">
+            Kepekaan
+            <input id="sens" type="range" min="8" max="40" value="30" />
+          </label>
         </div>
       </div>
-      <div class="screen-foot">
-        <span id="modelState">Model: belum dimuat</span>
-        <label class="slider">
-          Kepekaan
-          <input id="sens" type="range" min="8" max="40" value="18" />
-        </label>
+      <div class="screen">
+        <video id="video" playsinline muted autoplay></video>
+        <canvas id="canvas" width="640" height="480"></canvas>
+        <span id="camBadge" class="cam-badge hidden">Kamera</span>
+        <div id="overlayMsg" class="overlay-msg">
+          <p>Membuka kamera...</p>
+          <button id="btnCam" type="button" style="display:none">Aktifkan Kamera</button>
+        </div>
       </div>
     </section>
 
-    <!-- Panel status -->
-    <aside class="panel">
-      <div class="lamp-box">
-        <div class="lamp" id="lamp">
-          <i class="l-red"></i><i class="l-yellow"></i><i class="l-green"></i>
-        </div>
-        <div>
-          <p class="small">STATUS</p>
-          <h2 id="statusText">MENUNGGU</h2>
-          <p id="statusSub" class="sub">Nyalakan kamera untuk mulai.</p>
+    <!-- Panel kanan -->
+    <aside class="side">
+      <div class="card status-card">
+        <div class="lamp" id="lamp"><i></i></div>
+        <div class="status-info">
+          <p class="label">Status Kepatuhan</p>
+          <h2 id="statusText">Menunggu</h2>
+          <p id="statusSub" class="sub">Aktifkan kamera untuk memulai pemantauan.</p>
         </div>
       </div>
 
-      <ul class="checks">
-        <li id="rowHelm">
-          <div class="row-top"><b>Helm</b><span class="tag" id="tagHelm">-</span></div>
-          <div class="meter"><div id="barHelm"></div></div>
-        </li>
-        <li id="rowVest">
-          <div class="row-top"><b>Rompi</b><span class="tag" id="tagVest">-</span></div>
-          <div class="meter"><div id="barVest"></div></div>
-        </li>
-        <li id="rowGloves">
-          <div class="row-top"><b>Sarung Tangan</b><span class="tag" id="tagGloves">-</span></div>
-          <div class="meter"><div id="barGloves"></div></div>
-        </li>
-      </ul>
-
-      <div class="log-head">
-        <h3>Catatan</h3>
-        <button id="btnClear" type="button">hapus</button>
+      <div class="card">
+        <div class="card-head">
+          <h2>Item APD</h2>
+          <div class="head-tools">
+            <button id="btnCalib" type="button" class="ghost-btn">Kalibrasi</button>
+            <button id="btnCalibReset" type="button" class="link-btn hidden">Reset</button>
+          </div>
+        </div>
+        <p id="calibNote" class="calib-note"></p>
+        <ul class="checks">
+          <li id="rowHelm">
+            <div class="row-top"><span class="name">Helm</span><span class="tag" id="tagHelm">-</span></div>
+            <div class="meter"><div id="barHelm"></div></div>
+          </li>
+          <li id="rowVest">
+            <div class="row-top"><span class="name">Rompi</span><span class="tag" id="tagVest">-</span></div>
+            <div class="meter"><div id="barVest"></div></div>
+          </li>
+          <li id="rowGloves">
+            <div class="row-top"><span class="name">Sarung Tangan</span><span class="tag" id="tagGloves">-</span></div>
+            <div class="meter"><div id="barGloves"></div></div>
+          </li>
+          <li id="rowShoes">
+            <div class="row-top"><span class="name">Sepatu</span><span class="tag" id="tagShoes">-</span></div>
+            <div class="meter"><div id="barShoes"></div></div>
+          </li>
+        </ul>
       </div>
-      <ul id="log" class="log"><li class="empty">Belum ada catatan.</li></ul>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Riwayat Pemeriksaan</h2>
+          <button id="btnClear" type="button" class="link-btn">Hapus</button>
+        </div>
+        <ul id="log" class="log"><li class="empty">Belum ada riwayat.</li></ul>
+      </div>
     </aside>
   </main>
 
-  <!-- Pustaka AI (lihat DEPENDENSI.txt) -->
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
