@@ -1,6 +1,6 @@
 /* Memfoto dan melaporkan bila APD tidak lengkap. Dimuat setelah app.js. */
 (() => {
-  const URL_FUNGSI = 'https://GANTI-PROJECT-ID.supabase.co/functions/v1/lapor';   // <-- ganti
+  const URL_FUNGSI = 'https://oxzhjgxwtnkmnoaaxzhd.supabase.co/functions/v1/lapor';
   const LOKASI = 'Gerbang Workshop A';                                            // <-- ganti
   const TUNGGU = 5000;      // harus tidak lengkap terus selama 5 detik
   const JEDA = 60000;       // jarak antar laporan
