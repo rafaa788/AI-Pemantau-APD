@@ -5,27 +5,18 @@
   const TUNGGU = 5000;      // harus tidak lengkap terus selama 5 detik
   const JEDA = 60000;       // jarak antar laporan
 
-  let kode = '';
-  try { kode = localStorage.getItem('apd-kode') || ''; } catch (e) { /* abaikan */ }
   let mulai = 0, berikutnya = 0, mengirim = false;
 
   const panel = document.createElement('div');
   panel.className = 'card';
-  panel.innerHTML = '<div class="card-head"><h2>Laporan WhatsApp</h2><button type="button" class="ghost-btn"></button></div>' +
+  panel.innerHTML = '<div class="card-head"><h2>Laporan WhatsApp</h2></div>' +
     '<p class="sub"></p><p class="sub">Area ini dipantau kamera. Foto pelanggaran disimpan dan dikirim ke petugas.</p>';
   document.querySelector('.side').appendChild(panel);
-  const tombol = panel.querySelector('button'), info = panel.querySelector('.sub');
+  const info = panel.querySelector('.sub');
 
   function tampil(pesan) {
-    tombol.textContent = kode ? 'Matikan' : 'Aktifkan';
-    info.textContent = pesan || (kode ? 'Aktif.' : 'Nonaktif.');
+    info.textContent = pesan || 'Aktif, laporan dikirim otomatis.';
   }
-  tombol.addEventListener('click', () => {
-    kode = kode ? '' : (prompt('Masukkan kode pos jaga:') || '').trim();
-    try { localStorage.setItem('apd-kode', kode); } catch (e) { /* abaikan */ }
-    mulai = 0;
-    tampil();
-  });
 
   function ambilFoto() {
     const c = document.createElement('canvas');
@@ -48,7 +39,7 @@
       const r = await fetch(URL_FUNGSI, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kode, lokasi: LOKASI, kurang, foto: ambilFoto() }),
+        body: JSON.stringify({ lokasi: LOKASI, kurang, foto: ambilFoto() }),
       });
       const d = await r.json().catch(() => ({}));
       tampil((d.pesan || 'Gagal (' + r.status + ')') + ' - ' + new Date().toTimeString().slice(0, 8));
@@ -62,7 +53,7 @@
   setInterval(() => {
     // hanya bagian yang TERLIHAT di kamera tetapi APD-nya tidak terbaca
     const kurang = running && person ? ITEMS.filter((k) => seen[k] && !on[k]) : [];
-    if (!kode || !kurang.length || $('btnCalib').disabled) { mulai = 0; return; }
+    if (!kurang.length || $('btnCalib').disabled) { mulai = 0; return; }
     if (!mulai) mulai = Date.now();
     if (!mengirim && Date.now() - mulai >= TUNGGU && Date.now() >= berikutnya) kirim(kurang.map(label).join(', '));
   }, 500);
