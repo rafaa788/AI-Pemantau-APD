@@ -146,3 +146,6 @@ body {
   .card { padding: 14px; }
   .screen { border-radius: 6px; }
 }
+
+/* Versi model APD */
+.screen video, .screen canvas { object-fit: contain; }
